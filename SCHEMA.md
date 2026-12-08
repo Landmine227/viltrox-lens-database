@@ -1,12 +1,13 @@
 # Schema
 
-The JSON dataset at https://nextglint.com/data/lenses.json is an array of lens objects.
+The JSON dataset at https://nextglint.com/data/lenses.json is an array of lens objects. A flat, one-row-per-pairing version is at https://nextglint.com/data/compatibility.csv, and the same data is available per query from the API at https://nextglint.com/api/.
 
 ## Lens object
 
 | Field | Type | Source | Notes |
 |---|---|---|---|
 | `slug` | string | derived | Stable identifier used in site URLs |
+| `name` | string | derived | Clean display name, e.g. `Viltrox AF 85mm F1.4 Pro` |
 | `title` | string | manufacturer | Product title as published |
 | `maker` | string | manufacturer | Always `Viltrox` in this dataset |
 | `mount` | string | manufacturer | e.g. `Sony E`, `Nikon Z`, `Leica L`, `Fujifilm X` |
@@ -29,32 +30,52 @@ The JSON dataset at https://nextglint.com/data/lenses.json is an array of lens o
 
 ```json
 {
-  "lfw": "v1.0.3",
+  "lens_model": "AF 35/1.4 PRO FE",
+  "lens_fw": "v1.0.3",
+  "source": "https://cdn.shopify.com/...pdf",
+  "checked": "2026-12-07",
   "rows": [
-    { "body": "a7 IV", "fw": "v3.20", "photo": "C", "video": "P", "fmt": "Full-frame" }
+    { "body": "a7", "fw": "v3.20", "photo": "P", "video": "P", "fmt": "Full-frame" }
   ]
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `lfw` | Lens firmware version the sheet documents, where stated |
-| `body` | Camera body name as the manufacturer writes it |
-| `fw` | Lens firmware version required for this body |
-| `photo` | Photo-mode verdict code |
-| `video` | Video-mode verdict code |
-| `fmt` | Sensor format of the body, where the sheet states it |
+| `lens_model` | Lens model as named on the sheet |
+| `lens_fw` | Lens firmware version the sheet documents |
+| `source` | URL of the manufacturer sheet |
+| `checked` | Date the sheet was read |
+| `rows[].body` | Camera body name as the manufacturer writes it |
+| `rows[].fw` | **Camera firmware version** the verdict was recorded on (not lens firmware) |
+| `rows[].photo` | Photo-mode verdict code |
+| `rows[].video` | Video-mode verdict code |
+| `rows[].fmt` | Sensor format of the body |
 
 Verdict codes are documented in the README.
 
-## Per-pair pages
+## CSV columns (compatibility.csv)
 
-The live site publishes a page for each lens-and-body pair whose answer is not obvious, meaning the body crops the lens or the sheet records a caveat. Each states the equivalent focal length, horizontal field of view, frame width at three distances, both verdicts and the required firmware.
+`lens_slug, lens_name, mount, focal_mm, max_aperture, lens_format, price_usd, body, body_display, body_format, effective_format, cropped, equiv_focal_mm, hfov_deg, frame_width_60cm, frame_width_75cm, frame_width_90cm, camera_firmware_tested, lens_firmware, photo_verdict, video_verdict, source_sheet`
 
-- Pair pages: `https://nextglint.com/fit/{lens-slug}-on-{body-slug}/`
-- Body pages: `https://nextglint.com/for/{body-slug}/`
-- Body index: `https://nextglint.com/for/`
+## Pages
 
-## Notes on the derived fields
+- Compatibility checker: `https://nextglint.com/check/`
+- Pair pages: `https://nextglint.com/fit/{lens-slug}-on-{body-slug}/` (published where the body crops the lens or the sheet records a caveat)
+- Camera pages: `https://nextglint.com/for/{body-slug}/`
+- Camera index: `https://nextglint.com/for/`
+- 2026 report: `https://nextglint.com/reports/viltrox-autofocus-compatibility-2026/`
 
-The per-pair figures are not stored in the JSON. They are computed from `focal_mm`, the lens `sensor_format` and the body's sensor format, using the formulae in the README, so that anyone can reproduce them from the published data.
+Camera bodies that Viltrox spells two ways across sheets (for example `a7II` and `a7 II`) are merged into one camera page; the older spelling redirects.
+
+## API endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/v1/lenses?mount=sony-e&q=85mm` | Lens list, filterable |
+| `GET /api/v1/lenses/{slug}` | One lens with specs, optics and full compatibility sheet |
+| `GET /api/v1/compat?lens=...&camera=...` | One lens on one camera |
+| `GET /api/v1/cameras` | Every camera body covered |
+| `GET /api/v1/cameras/{name}` | Every Viltrox lens listed for one camera |
+
+All responses carry a `_meta` attribution block. CC BY 4.0.
